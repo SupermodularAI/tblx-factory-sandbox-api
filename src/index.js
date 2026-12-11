@@ -33,12 +33,14 @@ export function parseVehicles(input) {
   return list(input, "vehicles").map((raw, i) => {
     const at = `vehicles[${i}]`;
     const o = object(raw, at);
-    return {
+    const vehicle = {
       id: text(o, "id", at),
       model: text(o, "model", at),
       lastServiceKm: nonNegative(o, "lastServiceKm", at),
       serviceIntervalKm: positive(o, "serviceIntervalKm", at),
     };
+    if (o.registrationYear !== undefined) vehicle.registrationYear = year(o, "registrationYear", at);
+    return vehicle;
   });
 }
 
@@ -81,5 +83,11 @@ function nonNegative(o, key, at) {
 function positive(o, key, at) {
   const v = nonNegative(o, key, at);
   if (v === 0) throw new FleetDataError(`${at}.${key}`, "must be greater than 0");
+  return v;
+}
+
+function year(o, key, at) {
+  const v = o[key];
+  if (!Number.isInteger(v) || v < 1990 || v > 2100) throw new FleetDataError(`${at}.${key}`, "must be an integer between 1990 and 2100");
   return v;
 }
