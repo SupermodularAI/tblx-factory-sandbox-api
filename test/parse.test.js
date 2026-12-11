@@ -32,3 +32,27 @@ test("parses vehicles and requires a positive service interval", () => {
   assert.deepEqual(parseVehicles([vehicle]), [vehicle]);
   assert.throws(() => parseVehicles([{ ...vehicle, serviceIntervalKm: 0 }]), /vehicles\[0\]\.serviceIntervalKm: must be greater than 0/);
 });
+
+const isYearError = (i) => (err) => err instanceof FleetDataError && err.path === `vehicles[${i}].registrationYear`;
+
+test("keeps a valid registrationYear, including the 1990 and 2100 bounds", () => {
+  assert.deepEqual(parseVehicles([{ ...vehicle, registrationYear: 2019 }]), [{ ...vehicle, registrationYear: 2019 }]);
+  assert.deepEqual(parseVehicles([{ ...vehicle, registrationYear: 1990 }, { ...vehicle, registrationYear: 2100 }]).map((v) => v.registrationYear), [1990, 2100]);
+});
+
+test("parses a vehicle without registrationYear as before", () => {
+  const [parsed] = parseVehicles([vehicle]);
+  assert.deepEqual(parsed, vehicle);
+  assert.equal(Object.hasOwn(parsed, "registrationYear"), false);
+});
+
+test("rejects a registrationYear that is not an integer", () => {
+  assert.throws(() => parseVehicles([{ ...vehicle, registrationYear: 2019.5 }]), isYearError(0));
+  assert.throws(() => parseVehicles([{ ...vehicle, registrationYear: "2019" }]), isYearError(0));
+  assert.throws(() => parseVehicles([{ ...vehicle, registrationYear: null }]), isYearError(0));
+});
+
+test("rejects a registrationYear out of range", () => {
+  assert.throws(() => parseVehicles([vehicle, { ...vehicle, registrationYear: 1989 }]), isYearError(1));
+  assert.throws(() => parseVehicles([{ ...vehicle, registrationYear: 2101 }]), /vehicles\[0\]\.registrationYear: must be an integer between 1990 and 2100/);
+});
